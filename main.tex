@@ -1,0 +1,81 @@
+\documentclass[fleqn,10pt]{olplainarticle}
+% Use option lineno for line numbers 
+\usepackage{algorithm}       % For the floating algorithm environment
+\usepackage{algpseudocode}   % For the pseudocode inside
+\usepackage{enumitem} % add this in preamble
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\renewcommand{\thesubsection}{\thesection.\alph{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+\usepackage{booktabs}
+\usepackage{amsmath, amssymb}
+\newcommand{\E}{\mathbb{E}}
+
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  frame=single,
+  breaklines=true,
+  caption={MLE Calculation in R}
+}
+\bibliographystyle{ieeetr}
+
+\begin{document}
+\makeatletter
+\renewcommand\l@subsubsection{\@dottedtocline{2}{5em}{3em}}
+\makeatother
+\begin{titlepage}
+\newgeometry{margin=2cm}
+\centering
+\vspace*{\fill}
+
+{\LARGE \textbf{Assignment No. 2}}\\[1cm]
+{\Large Applied Statistical Modelling}\\[0.5cm]
+{\Large Trinity College Dublin}\\[2cm]
+
+\rule{\linewidth}{0.4pt}\\[0.5cm]
+{\large \textbf{Gauri Pethkar}}\\[0.3cm]
+{\large Student ID: 25347626}\\[0.3cm]
+{\large School of Computer Science and Statistics}\\[0.3cm]
+{\large \today}\\[0.5cm]
+\rule{\linewidth}{0.4pt}
+
+\vspace*{\fill}
+\restoregeometry
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\flushbottom
+\thispagestyle{empty}
+
+
+\section{Objective Statement and Headline Findings}
+This report analyzes the 1032 World Championship games between 1886 to 2021, to reshape 2064 palter games observations over 39 competitors with a average centipawn loss (ACPL) as the reponse. ACPL is a chess engine derived measure of the chess move quality where lower is better. Three main question being answered by this report are staoted below. This is done with the help of hierarchical modeling framework that combines player level random effects with a smooth data driven temporal trend \citet{white_hier_mod} Slides 16-18, along with a structural break regression at the 1996 deep blue threshold \citet{white_regression} Slides 3-9.
+
+
+\vspace{2pt}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Player performance heterogeneity is real but modest:} Random-intercept BLUPs confirm statistically meaningful skill differences after shrinkage. Magnus Carlsen, Vladimir
+  Kramnik and Viswanathan Anand anchor the best-performing end of the caterpillar plot, while early 19th-century challengers sit at the top. Player identity alone explains $\approx$12\% of log-ACPL variance.
+  \item \textbf{Improvement is strong, non-linear, and continuing:} The fitted GAM smooth shows mean ACPL falling from $\approx$55 centipawns in the 1880s to $\approx$15 by 2021, showing a 73\% reduction. The 10 year forecast projected decline further to roughly 12-14 centipawns by 2031, with diminishing marginal gains.
+  \item \textbf{The engine era marks a genuine acceleration:} A year x era interaction is highly significant shwoing LRT $p<0.001$ abd the post 1996 period showed a multiplicative ACPL reduction of 35 to 45\% after controlling for  already existing trend.
+\end{itemize}
+
+\bibliographystyle{ieeetr}
+\bibliography{sample}
+
+\end{document} 

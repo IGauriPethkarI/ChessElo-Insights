@@ -1,0 +1,186 @@
+> source("D:/College/Statistical Modelling/Assignment 3/chess_analysis.R")
+Dataset dimensions: 1032 12 
+Missing values per column:
+           Year     Game.Number    White.Player      White.ACPL White.Num.Moves 
+              0               0               0               0               0 
+   Black.Player      Black.ACPL Black.Num.Moves   Combined.ACPL Black.Player_ID 
+              0               0               0               0               0 
+White.Player_ID     PreDeepBlue 
+              0               0 
+'data.frame':	1032 obs. of  12 variables:
+ $ Year           : int  1886 1886 1886 1886 1886 1886 1886 1886 1886 1886 ...
+ $ Game.Number    : int  1 2 3 4 5 6 7 8 9 10 ...
+ $ White.Player   : chr  "Zukertort, Johannes Hermann" "Steinitz, William" "Zukertort, Johannes Hermann" "Steinitz, William" ...
+ $ White.ACPL     : num  47.7 48.1 28.6 29.8 16.5 ...
+ $ White.Num.Moves: int  45 45 46 38 31 60 34 21 37 20 ...
+ $ Black.Player   : chr  "Steinitz, William" "Zukertort, Johannes Hermann" "Steinitz, William" "Zukertort, Johannes Hermann" ...
+ $ Black.ACPL     : num  27.93 28.41 49.46 9.56 39.48 ...
+ $ Black.Num.Moves: int  46 46 46 39 31 60 35 21 38 21 ...
+ $ Combined.ACPL  : num  75.6 76.5 78 39.4 55.9 ...
+ $ Black.Player_ID: int  34 39 34 39 34 39 34 39 34 39 ...
+ $ White.Player_ID: int  39 34 39 34 39 34 39 34 39 34 ...
+ $ PreDeepBlue    : logi  TRUE TRUE TRUE TRUE TRUE TRUE ...
+
+--- Unique White Players ---
+
+--- Unique Black Players ---
+
+Long-format dataset dimensions: 2064 19 
+Number of unique players: 39 
+Year range: 1886 2021 
+ACPL range: 2.057143 114.5 
+
+ACPL quantiles:
+        0%         1%         5%        25%        50%        75%        95%        99% 
+  2.057143   3.719976   5.977632  10.588141  16.704839  28.548447  48.041282  66.639756 
+      100% 
+114.500000 
+`geom_smooth()` using formula = 'y ~ x'
+Picking joint bandwidth of 3.91
+`geom_smooth()` using formula = 'y ~ x'
+
+✓ EDA figures saved to d:/College/Statistical Modelling/Assignment 3/figures/ directory
+
+===== MODEL 1: Player Effects (lmer) =====
+
+--- Top 5 Best Players (lowest random effect) ---
+               Player   Estimate      Lower      Upper
+1     Carlsen, Magnus -0.5685218 -0.7318371 -0.4052065
+2    Karjakin, Sergey -0.5602097 -0.8774519 -0.2429676
+3 Nepomniachtchi, Ian -0.4819364 -0.8078765 -0.1559963
+4    Caruana, Fabiano -0.4390323 -0.7562745 -0.1217901
+5              Leko,P -0.3812160 -0.6027741 -0.1596579
+
+--- Top 5 Worst Players (highest random effect) ---
+                        Player  Estimate     Lower     Upper
+35            Gunsberg, Isidor 0.4004041 0.1274092 0.6733990
+36 Janowsky, Dawid Markelowicz 0.4729857 0.2247026 0.7212688
+37           Steinitz, William 0.4936494 0.3688109 0.6184879
+38 Zukertort, Johannes Hermann 0.5142691 0.2457611 0.7827772
+39           Chigorin, Mikhail 0.6849950 0.4841838 0.8858062
+
+===== MODEL 2D: GAM with smooth Year + Player RE =====
+
+--- Model Comparison (AIC/BIC) ---
+          Model      AIC      BIC
+1        Linear 3598.472 3626.634
+2     Quadratic 3610.907 3644.701
+3 Spline (df=5) 3587.145 3637.837
+
+GAM AIC: 3529.836 
+
+✓ Central figure saved
+
+===== MODEL 3: Engine Effect (Year × Era interaction) =====
+
+--- Likelihood Ratio Test: Era effect ---
+refitting model(s) with ML (instead of REML)
+Data: df_long
+Models:
+m3_null: logACPL ~ Year_d + Colour + (1 | Player)
+m3: logACPL ~ Year_d * Era + Colour + (1 | Player)
+        npar    AIC    BIC  logLik -2*log(L)  Chisq Df Pr(>Chisq)
+m3_null    5 3580.0 3608.1 -1785.0    3570.0                     
+m3         7 3582.7 3622.1 -1784.3    3568.7 1.3015  2     0.5217
+
+Fixed Effects:
+          (Intercept)                Year_d        EraPost-Engine           ColourWhite 
+           2.87449628           -0.06965880            0.41035407           -0.03235582 
+Year_d:EraPost-Engine 
+          -0.07882832 
+
+Interpretation (back-transformed):
+Post-Engine era shift (multiplicative): 1.507351 
+This means post-engine ACPL is -50.7 % lower than pre-engine (after controlling for trend)
+
+===== MODEL COMPARISON =====
+                       Model      AIC      BIC     dAIC
+1         M1: Player RE only 3619.540 3647.702 32.39487
+2    M2a: Linear + Player RE 3598.472 3626.634 11.32661
+3 M2b: Quadratic + Player RE 3610.907 3644.701 23.76167
+4 M2c: Spline(5) + Player RE 3587.145 3637.837  0.00000
+5   M3: Year×Era + Player RE 3607.731 3647.157 20.58543
+
+--- R² (Marginal and Conditional) ---
+M1: 
+# R2 for Mixed Models
+
+  Conditional R2: 0.284
+     Marginal R2: 0.001
+M2a: 
+# R2 for Mixed Models
+
+  Conditional R2: 0.240
+     Marginal R2: 0.164
+M2b: 
+# R2 for Mixed Models
+
+  Conditional R2: 0.244
+     Marginal R2: 0.165
+M2c: 
+# R2 for Mixed Models
+
+  Conditional R2: 0.250
+     Marginal R2: 0.195
+M3: 
+# R2 for Mixed Models
+
+  Conditional R2: 0.238
+     Marginal R2: 0.165
+
+✓ Diagnostic figures saved
+✓ DHARMa diagnostics saved
+
+══════════════════════════════════════════════════════════
+  SUMMARY OF KEY FINDINGS
+══════════════════════════════════════════════════════════
+
+1. PLAYER EFFECTS:
+   Best players (negative RE = lower ACPL):
+               Player   Estimate
+1     Carlsen, Magnus -0.5685218
+2    Karjakin, Sergey -0.5602097
+3 Nepomniachtchi, Ian -0.4819364
+4    Caruana, Fabiano -0.4390323
+5              Leko,P -0.3812160
+
+   Worst players (positive RE = higher ACPL):
+                        Player  Estimate
+35            Gunsberg, Isidor 0.4004041
+36 Janowsky, Dawid Markelowicz 0.4729857
+37           Steinitz, William 0.4936494
+38 Zukertort, Johannes Hermann 0.5142691
+39           Chigorin, Mikhail 0.6849950
+
+2. TEMPORAL TREND:
+   Strong evidence of improving play over 135 years.
+   GAM smooth reveals non-linear decline in ACPL.
+   Best model: M2c: Spline(5) + Player RE 
+
+3. CHESS ENGINE EFFECT:
+   LRT p-value: 0.5217 
+   Era coefficient: 0.4104 
+
+4. 10-YEAR FORECAST (2022–2031):
+    Year ACPL_fit ACPL_lower ACPL_upper
+137 2022      8.6        6.7       11.0
+138 2023      8.3        6.3       10.8
+139 2024      7.9        5.9       10.7
+140 2025      7.6        5.5       10.5
+141 2026      7.3        5.2       10.4
+142 2027      7.0        4.8       10.2
+143 2028      6.8        4.5       10.1
+144 2029      6.5        4.2       10.0
+145 2030      6.2        3.9        9.9
+146 2031      6.0        3.7        9.7
+`geom_smooth()` using formula = 'y ~ x'
+
+✓ Extended visualisation figures saved
+
+══════════════════════════════════════════════════════════
+  All figures saved in d:/College/Statistical Modelling/Assignment 3/figures/ directory
+  Ready for report compilation
+══════════════════════════════════════════════════════════
+Warning messages:
+1: Removed 4 rows containing missing values or values outside the scale range (`geom_ribbon()`). 
+2: Removed 4 rows containing missing values or values outside the scale range (`geom_line()`). 

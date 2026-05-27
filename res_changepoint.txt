@@ -1,0 +1,116 @@
+> source("D:/College/Statistical Modelling/Assignment 3/chess_changepoint.R")
+Data loaded: 2064 observations
+Yearly series: 48 time points
+Year range: 1886 2021 
+
+===== STRUCTURAL BREAK TESTS =====
+
+OLS-CUSUM test:
+
+	OLS-based CUSUM test
+
+data:  ocus
+S0 = 0.80991, p-value = 0.5281
+
+
+supF test (Andrews, 1993):
+
+	supF test
+
+data:  mean_logACPL ~ Year
+sup.F = 29.193, p-value = 1.465e-05
+
+
+--- Breakpoint estimation (Bai-Perron) ---
+BIC-selected number of breakpoints: 12 38 
+
+	 Optimal (m+1)-segment partition: 
+
+Call:
+breakpoints.formula(formula = mean_logACPL ~ Year, h = 0.15, 
+    data = yearly)
+
+Breakpoints at observation number:
+                      
+m = 1   12            
+m = 2   12          38
+m = 3   12    23    38
+m = 4   12    23 30 38
+m = 5   12 19 26 33 41
+
+Corresponding to breakdates:
+                                                                         
+m = 1   0.25                                                             
+m = 2   0.25                                            0.791666666666667
+m = 3   0.25                   0.479166666666667        0.791666666666667
+m = 4   0.25                   0.479166666666667 0.625  0.791666666666667
+m = 5   0.25 0.395833333333333 0.541666666666667 0.6875 0.854166666666667
+
+Fit:
+                                                         
+m   0        1        2        3        4        5       
+RSS   1.4617   0.8787   0.6202   0.5498   0.5327   0.6293
+BIC -19.7654 -32.5796 -37.6869 -31.8610 -21.7619  -2.1455
+
+BIC for different numbers of breakpoints:
+             0           1           2           3           4         5
+RSS   1.461691   0.8786945   0.6202266   0.5497743   0.5326992  0.629346
+BIC -19.765430 -32.5796073 -37.6869167 -31.8610154 -21.7618582 -2.145485
+
+Estimated breakpoint year(s): 1927 2004 
+
+===== FIXED-BREAK TEST AT 1996 =====
+
+Chow-type F-test (fixed break at 1996):
+Analysis of Variance Table
+
+Model 1: mean_logACPL ~ Year
+Model 2: mean_logACPL ~ Year + post1996 + Year_post
+  Res.Df    RSS Df Sum of Sq      F Pr(>F)
+1     46 1.4617                           
+2     44 1.4186  2  0.043052 0.6676  0.518
+
+F-statistic: 0.6676428 
+p-value: 0.5180349 
+→ NOT significant at α = 0.05: no evidence of structural break at 1996
+
+===== SENSITIVITY: SCANNING THRESHOLDS 1990–2005 =====
+
+Results across thresholds:
+   Threshold    F_stat    p_value
+1       1990 0.8272897 0.44391851
+2       1991 0.3915110 0.67836609
+3       1992 0.3915110 0.67836609
+4       1993 0.3915110 0.67836609
+5       1994 0.2567479 0.77471406
+6       1995 0.2567479 0.77471406
+7       1996 0.6676428 0.51803491
+8       1997 0.6676428 0.51803491
+9       1998 0.6676428 0.51803491
+10      1999 0.6676428 0.51803491
+11      2000 0.6676428 0.51803491
+12      2001 2.0330241 0.14305850
+13      2002 2.0330241 0.14305850
+14      2003 2.0330241 0.14305850
+15      2004 2.0330241 0.14305850
+16      2005 3.8826815 0.02799594
+
+Minimum p-value: 0.02799594 at year 2005 
+
+══════════════════════════════════════════════════════════
+  CHANGEPOINT ANALYSIS SUMMARY
+══════════════════════════════════════════════════════════
+
+1. OLS-CUSUM test p-value: 0.5281105 
+2. supF test p-value: 1.464776e-05 
+3. BIC-optimal breakpoints: 1927 
+4. Chow test at 1996 p-value: 0.5180349 
+5. Threshold scan: minimum p = 0.02799594 at year 2005 
+
+INTERPRETATION:
+No significant structural break detected at 1996.
+This supports the LRT finding (p=0.52): the improvement is GRADUAL,
+already captured by the smooth GAM trend, not a discrete engine-era jump.
+
+All changepoint figures saved to d:/College/Statistical Modelling/Assignment 3/figures/ directory
+══════════════════════════════════════════════════════════

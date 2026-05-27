@@ -1,0 +1,639 @@
+\documentclass[10pt]{olplainarticle}
+
+% --- Layout ---
+\usepackage[a4paper,left=0.5in,right=0.5in,top=0.6in,bottom=0.7in,includeheadfoot]{geometry}
+\setlength{\mathindent}{0pt}
+\setlength{\textfloatsep}{4pt}
+\setlength{\floatsep}{4pt}
+\setlength{\intextsep}{4pt}
+\setlength{\abovedisplayskip}{3pt}
+\setlength{\belowdisplayskip}{3pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{2pt}
+\setlength{\parskip}{1pt}
+
+% --- Float placement (reduces whitespace around figures/tables) ---
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{5}
+
+% --- Core packages ---
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{subcaption}
+
+% --- Lists ---
+\usepackage{enumitem}
+\setlist{itemsep=0pt, topsep=0pt, parsep=0pt}
+
+% --- Citations (numeric) ---
+\usepackage[square,numbers,sort&compress]{natbib}
+
+% --- Links ---
+\usepackage{hyperref}
+\usepackage{xurl}
+
+% --- Section numbering ---
+\renewcommand{\thesubsection}{\thesection.\alph{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+
+% --- Custom commands ---
+\newcommand{\E}{\mathbb{E}}
+
+% --- Figures path ---
+\graphicspath{{figures/}}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\begin{document}
+\newgeometry{a4paper,left=0.5in,right=0.5in,top=0.6in,bottom=0.7in,includeheadfoot}
+\makeatletter
+\renewcommand\l@subsubsection{\@dottedtocline{2}{5em}{3em}}
+\makeatother
+\begin{titlepage}
+\newgeometry{margin=2cm}
+\centering
+\vspace*{\fill}
+
+{\LARGE \textbf{Assignment No. 3}}\\[1cm]
+{\Large Applied Statistical Modelling}\\[0.5cm]
+{\Large Trinity College Dublin}\\[2cm]
+
+\rule{\linewidth}{0.4pt}\\[0.5cm]
+{\large \textbf{Gauri Pethkar}}\\[0.3cm]
+{\large Student ID: 25347626}\\[0.3cm]
+{\large School of Computer Science and Statistics}\\[0.3cm]
+{\large \today}\\[0.5cm]
+\rule{\linewidth}{0.4pt}
+
+\vspace*{\fill}
+\restoregeometry
+\end{titlepage}
+
+\flushbottom
+\thispagestyle{empty}
+
+\tableofcontents
+\thispagestyle{empty}
+\newpage
+
+\setcounter{page}{1}
+
+\section{Objective and Headline Findings}
+
+This report analyses 1{,}032 World Championship games from 1886 to
+2021, reshaped into 2{,}064 player-game observations over 39
+competitors, with Average Centipawn Loss (ACPL) as the response.
+Lower values indicate more accurate play against an
+engine-evaluated benchmark. The study has three research questions: estimation of a defensible player skill ranking
+across disparate historical eras, characterisation of the temporal
+evolution of move quality with a ten-year forecast, and assessment
+of whether superhuman engines produced a discontinuous shift
+around the Deep Blue match of 1996, with triangulation across
+frequentist mixed models, conjugate Bayesian regression, and
+structural break tests.
+
+\noindent\textbf{Headline findings}
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Q1:} Player random intercept BLUPs identify Carlsen
+  ($-0.568$), Karjakin ($-0.560$) and Nepomniachtchi ($-0.482$) as
+  strongest, with Chigorin ($+0.685$), Zukertort ($+0.514$) and
+  Steinitz ($+0.494$) at the opposite extreme. Player identity
+  accounts for an intraclass correlation of approximately 22\%, with
+  the conditional $R^2$ rising to 28\%.
+
+  \item \textbf{Q2:} Smoothed mean ACPL falls from roughly 55
+  centipawns in the 1880s to about 9 centipawns at the end of the
+  observed series, an 84\% multiplicative reduction, with a GAM
+  forecast of 6.0 centipawns by 2031 (95\% interval 3.7 to 9.7).
+
+  \item \textbf{Q3:} No discrete engine-era break is detected: LRT
+  ($p=0.52$), Chow at 1996 ($p=0.52$), OLS-CUSUM ($p=0.53$) and
+  the Bayesian Era posterior (credible interval $[-0.16,+0.21]$)
+  all fail to reject continuity, while Bai-Perron locates optimal
+  breaks at 1927 and 2004 rather than 1996.
+\end{itemize}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Central Figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig_central_trend.pdf}
+  \caption{Yearly mean ACPL against calendar year, 1886 to 2021. Pre-engine
+  (blue) and post-engine (red) observations are overlaid with a REML-fitted
+  thin-plate spline (solid line, 95\% confidence ribbon), and the shaded
+  extension is the ten-year forecast (2022 to 2031). A dashed vertical line
+  marks the Deep Blue match of 1996.}
+  \label{fig:central}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Data and Analytical Approach}
+
+\subsection{Dataset and derived variables}
+
+The primary dataset records 1{,}032 World Championship games
+contested across 48 championship years between 1886 and 2021. Each
+raw row contains one game, with separate entries for White and
+Black player identity, ACPL, and move count, and these data are
+pivoted into long format so that each row represents a single
+player-colour outcome, yielding 2{,}064 observations across 39
+unique players.
+Three derived variables support subsequent modelling. A centred decadal
+calendar year $\text{Year}_d = (\text{Year} - \overline{\text{Year}})/10$
+rescales the temporal axis so that regression coefficients admit a per
+decade interpretation. A binary era indicator $\text{Era} =
+\mathbb{1}[\text{Year} \geq 1996]$ encodes the putative engine era
+threshold at the Deep Blue match. A log-transformed response $\log
+\text{ACPL}$ addresses the pronounced right skew of the raw
+variable.
+
+\subsection{Distributional assumption}
+
+Raw ACPL is heavily right-skewed (median 16.7, maximum 114.5
+centipawns), motivating a log transformation. Following
+\cite{white_regression}, the specification adopted is $Y \sim
+\text{LogNormal}(\mu, \sigma^2)$, so that $\log Y \sim
+\mathcal{N}(\mu, \sigma^2)$ and a coefficient $\beta$ on the log
+scale admits the multiplicative interpretation $\exp(\beta)$ on the
+raw centipawn scale. A Normal QQ plot of $\log \text{ACPL}$ (not
+shown) aligns with the reference outside the extreme tails.
+
+\subsection{Implementation}
+
+Frequentist mixed models are fitted in \texttt{lme4} (REML) with
+semiparametric extensions through \texttt{mgcv::gam} using penalised
+thin-plate regression splines and REML smoothness selection. Bayesian
+counterparts are estimated in \texttt{brms} through Stan with
+weakly-informative priors, namely $\mathcal{N}(0,5)$ on intercepts
+and $\mathcal{N}(0,1)$ on slope coefficients, with Half-Cauchy
+priors on residual and player standard deviations, sampled by NUTS
+over four chains of 4{,}000 iterations
+\cite{white_bayes_1, white_mcmc}. Structural break diagnostics
+(OLS-CUSUM, Andrews supF, Bai-Perron BIC, and a Chow $F$ test at the
+1996 threshold) are computed via \texttt{strucchange} on the annual
+mean of $\log \text{ACPL}$, with a sensitivity scan repeating the
+Chow test for candidate years 1990--2005. Model comparison combines
+AIC, BIC, LOO-CV and WAIC; residual checking employs \texttt{DHARMa};
+graphics are produced in \texttt{ggplot2}.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Modelling Framework}
+
+\subsection{Estimation and selection}
+
+Under the Normal error assumption, maximum likelihood for the linear
+model $\mathbf{y} = \mathbf{X}\boldsymbol{\beta} +
+\boldsymbol{\varepsilon}$ coincides with ordinary least squares
+\cite{white_regression}, yielding
+$\hat{\boldsymbol{\beta}} = (\mathbf{X}^\top\mathbf{X})^{-1}
+\mathbf{X}^\top\mathbf{y}$ with sampling distribution
+$\mathcal{N}(\boldsymbol{\beta}, \sigma^2(\mathbf{X}^\top\mathbf{X})^{-1})$,
+which underpins the Wald $t$ and Fisher $F$ statistics applied
+below \cite{white_inf_1, white_inf_2}. Model comparison uses AIC
+and BIC, defined respectively as $-2\ell+2p$ and $-2\ell+p\log n$
+\cite{white_regression}; the two criteria agree on the model
+ranking (Table~\ref{tab:modelcomp}).
+
+\subsection{Hierarchical random effects}
+
+Each player contributes multiple observations across years, and
+ignoring this grouping would inflate apparent precision. Following
+\cite{white_hier_mod}, the specification adopted here is
+\[
+  \theta_k = \mu + d_k, \qquad d_k \sim \mathcal{N}(0, 1/\tau_b),
+  \qquad y_{i,k} \mid \theta_k \sim \mathcal{N}(\theta_k, 1/\tau_w),
+\]
+for $k = 1, \ldots, K = 39$ players and $i = 1, \ldots, n_k$ within
+player observations, where $\tau_b$ and $\tau_w$ denote the between
+group and within group precisions and $\mu$ denotes the grand mean of
+$\log \text{ACPL}$. As derived in \cite{white_hier_mod},
+the conditional posterior mean of the group level parameter is the
+precision weighted average
+\begin{equation}
+  \hat{\theta}_k = \frac{n_k \tau_w\, \bar{y}_k + \tau_b\, \mu}
+                            {n_k \tau_w + \tau_b},
+  \label{eq:blup}
+\end{equation}
+with conditional variance $1 / (n_k \tau_w + \tau_b)$.
+Equation~\eqref{eq:blup} encodes the shrinkage behaviour that underpins
+partial pooling. Players with large $n_k$ are weighted primarily by
+their empirical mean $\bar{y}_k$, whereas players with few
+observations are shrunk toward $\mu$ \cite{white_hier_mod}.
+The frequentist implementation obtains these estimates as BLUPs
+through \texttt{ranef()} in \texttt{lme4}, and they coincide with
+\eqref{eq:blup} when variance components are replaced by their REML
+estimators \cite{white_hier_reg}.
+
+\subsection{Bayesian regression and posterior BLUPs}
+
+Under the conjugate Gaussian-Gamma prior on $(\boldsymbol{\beta},\tau)$
+of \cite{white_bayes_1}, Equation~\eqref{eq:blup} admits a Bayesian
+reinterpretation as the posterior mean of $u_k$ under a Gaussian
+prior $u_k \sim \mathcal{N}(0, \sigma_P^2)$, with identical precision
+weighting. As $\sigma_P^2 \to \infty$, the data terms in
+\eqref{eq:blup} dominate and the posterior mean reduces to the
+frequentist BLUP, so the two approaches yield concordant point
+estimates and differ only in interval interpretation.
+
+\subsection{Candidate models}
+\label{sec:models}
+
+Six specifications are compared. Model M1 addresses Q1 through random
+intercepts on player and year with Colour as the only fixed covariate.
+Models M2a through M2d address Q2 with temporal effects of increasing
+flexibility, namely a linear $\text{Year}_d$ term (M2a), a quadratic
+in $\text{Year}_d$ (M2b), a natural cubic spline with five degrees of
+freedom (M2c), and a penalised thin plate smooth $s(\text{Year},
+k{=}15)$ embedded in a GAM (M2d). Model M3 addresses Q3 through the
+interaction $\text{Year}_d \times \text{Era}$ in the presence of
+player random intercepts, in which the Era main effect captures a
+post-1996 level shift and the interaction captures a post-1996 slope
+change \cite{white_regression}. Bayesian analogues B1,
+B2 and B3 mirror M2a, M2c and M3 respectively.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Q1. Player Level Heterogeneity}
+\label{sec:q1}
+
+Figure~\ref{fig:caterpillar} displays the 39 player BLUPs from M1
+ordered by point estimate, with 95\% prediction intervals derived
+from the conditional variances of~\eqref{eq:blup}. Negative log-ACPL
+values indicate better-than-average performance, and intervals lying
+entirely below zero identify players for whom the estimated mean is
+distinguishable from the grand mean given the conditional variance,
+in the empirical Bayes sense of \cite{white_hier_mod}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.63\linewidth]{fig_caterpillar_players.pdf}
+  \caption{Player BLUPs from M1 (log-ACPL scale) with 95\% intervals.}
+  \label{fig:caterpillar}
+\end{figure}
+
+Table~\ref{tab:players} lists the five lowest and five highest BLUPs.
+The elite cluster of Carlsen, Karjakin, Nepomniachtchi, Caruana and
+Leko holds intervals strictly below zero, whereas Chigorin,
+Zukertort, Steinitz, Janowsky and Gunsberg hold intervals strictly
+above zero. A sizeable fraction of that gap reflects era rather than
+pure talent, which motivates the temporal and era interaction models
+reported in the subsequent sections.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{lrrrl}
+    \toprule
+    \textbf{Player} & \textbf{BLUP} & \textbf{Lower} & \textbf{Upper} & \textbf{Group} \\
+    \midrule
+    Carlsen, Magnus        & $-0.568$ & $-0.732$ & $-0.405$ & Elite \\
+    Karjakin, Sergey       & $-0.560$ & $-0.877$ & $-0.243$ & Elite \\
+    Nepomniachtchi, Ian    & $-0.482$ & $-0.808$ & $-0.156$ & Elite \\
+    Caruana, Fabiano       & $-0.439$ & $-0.756$ & $-0.122$ & Elite \\
+    Leko, P.               & $-0.381$ & $-0.603$ & $-0.160$ & Elite \\
+    \midrule
+    Gunsberg, Isidor       & $+0.400$ & $+0.127$ & $+0.673$ & Pre-modern \\
+    Janowsky, D. M.        & $+0.473$ & $+0.225$ & $+0.721$ & Pre-modern \\
+    Steinitz, William      & $+0.494$ & $+0.369$ & $+0.618$ & Pre-modern \\
+    Zukertort, J. H.       & $+0.514$ & $+0.246$ & $+0.783$ & Pre-modern \\
+    Chigorin, Mikhail      & $+0.685$ & $+0.484$ & $+0.886$ & Pre-modern \\
+    \bottomrule
+  \end{tabular}
+  \caption{Top and bottom five player BLUPs (M1) with 95\% intervals.}
+  \label{tab:players}
+\end{table}
+
+M1 yields $R^2_c = 0.284$ and $R^2_m = 0.001$: random player
+intercepts capture meaningful variance while Colour as the sole
+fixed effect adds little \cite{white_hier_reg}. The Bayesian spline
+model B2 preserves all ten extreme rankings under a
+Half-Cauchy$(0,1)$ prior on $\sigma_P$, with sign agreement on
+every player BLUP, empirically validating the Bayesian
+interpretation of BLUPs in \S4.3.
+
+With variance components $\hat\sigma^2_b = 0.084$ and
+$\hat\sigma^2_w = 0.299$ from M1, the intraclass correlation
+$\hat\rho = \hat\sigma^2_b/(\hat\sigma^2_b + \hat\sigma^2_w)
+\approx 0.22$ aligns with the conditional minus marginal $R^2$
+gap and confirms that player identity, rather than Colour, drives
+the within-cohort variance structure.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Q2. Temporal Trend and Ten-Year Forecast}
+
+\subsection{Model comparison and selection}
+
+Table~\ref{tab:modelcomp} summarises the frequentist comparison.
+Adding a linear year term to the random intercept baseline (M2a)
+raises $R^2_m$ from 0.001 to 0.164, establishing calendar year as a
+first-order driver of the response. M2b records a higher AIC than
+M2a, so the additional quadratic curvature is not justified by the
+data over a simple linear term. A natural cubic spline (M2c)
+improves on all parametric variants, and the GAM (M2d) is
+preferred by both AIC and LOO-CV, while M3 records AIC 3607.7, worse
+than both M2a and M2c, an initial indication that the Era terms add
+noise rather than signal.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{lrrrrr}
+    \toprule
+    \textbf{Model} & \textbf{AIC} & \textbf{BIC}
+    & \textbf{$\Delta$AIC} & \textbf{$R^2_m$} & \textbf{$R^2_c$}\\
+    \midrule
+    M1: Player RE only          & 3619.5 & 3647.7 & 32.4 & 0.001 & 0.284 \\
+    M2a: Linear trend           & 3598.5 & 3626.6 & 11.3 & 0.164 & 0.240 \\
+    M2b: Quadratic              & 3610.9 & 3644.7 & 23.8 & 0.165 & 0.244 \\
+    M2c: Spline (df\,5)         & \textbf{3587.1} & \textbf{3637.8} & \textbf{0.0} & 0.195 & 0.250 \\
+    M2d: GAM (REML)             & 3529.8$^\dagger$ & --- & --- & --- & --- \\
+    M3: Year $\times$ Era      & 3607.7 & 3647.2 & 20.6 & 0.165 & 0.238 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Frequentist model comparison. $\Delta$AIC relative to M2c; GAM AIC ($\dagger$) uses \texttt{mgcv} df convention.}
+  \label{tab:modelcomp}
+\end{table}
+
+Nested comparisons use the Fisher $F$ statistic $F =
+[(\text{RSS}_0 - \text{RSS}_1)/(p_1 - p_0)] / [\text{RSS}_1/(n - p_1
+- 1)]$ \cite{white_inf_2} and Wald $t_j = \hat\beta_j
+/ \widehat{\text{SE}}(\hat\beta_j)$
+\cite{white_inf_1}, both agreeing with the AIC ranking.
+Bayesian analogues deliver the same order: B2 (WAIC 3537.3), B1
+(3547.7, $\Delta\text{elpd} = -5.2$, SE 3.7), B3 (3548.6,
+$\Delta\text{elpd} = -5.7$, SE 4.1), and the B2 advantage over both
+alternatives is modest in elpd terms
+($|\Delta\text{elpd}|/\text{SE} \approx 1.4$ versus B1 and $1.4$
+versus B3); the AIC ranking provides a more decisive ordering.
+
+\subsection{The fitted generalised additive model}
+
+The GAM represents the temporal component as a penalised thin-plate
+spline $s(\text{Year}, k{=}15)$ on raw calendar year, with a
+roughness penalty $\lambda \int [f''(t)]^2 \mathrm{d} t$ chosen by
+REML \cite{white_regression}. Figure~\ref{fig:gam-effects} displays
+the fitted smooth and the Normal QQ plot of the player random
+effects, both of which are well behaved, and the fitted curve
+articulates three phases of improvement: a slow decline from roughly
+55 to 40 centipawns between 1886 and 1920 while opening theory
+remained immature, a steep modernisation from 40 to 25 centipawns
+between 1920 and 1980 with a peak log-scale derivative near
+$-0.015$ per year (about a 1.5\% annual reduction in mean ACPL,
+Figure~\ref{fig:rate}), and post-1996 consolidation in which ACPL
+approaches a human skill ceiling of roughly 6 to 10 centipawns.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{fig_gam_effects.pdf}
+  \caption{Left panel shows the fitted smooth $s(\text{Year})$ with a 95\% confidence ribbon, and the right panel shows the Normal QQ plot of the player random effects.}
+  \label{fig:gam-effects}
+\end{figure}
+
+\subsection{Ten-year forecast}
+
+The GAM is extended to 2031 through $\texttt{predict.gam}$ with the
+player random effect excluded, so the reported intervals are
+confidence intervals for the population-mean ACPL of a typical
+championship-level player rather than prediction intervals for an
+individual game, and the log-scale interval $\hat\mu \pm
+1.96\,\widehat{\text{SE}}$ is back-transformed by exponentiation.
+Table~\ref{tab:forecast} reports point forecasts and 95\% bounds,
+and Figure~\ref{fig:forecast-rate} shows the forecast fan and the
+numerical derivative of the fitted smooth, with a median prediction
+for 2031 of 6.0 centipawns (interval 3.7 to 9.7). Two caveats
+attach to the extrapolation: GAM basis functions are poorly
+constrained outside the support of the data, and ACPL has a
+physical floor near 5 to 8 centipawns even for super-grandmaster
+play.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{rrrr|rrrr}
+    \toprule
+    \textbf{Year} & \textbf{Fit} & \textbf{Lower} & \textbf{Upper} &
+    \textbf{Year} & \textbf{Fit} & \textbf{Lower} & \textbf{Upper} \\
+    \midrule
+    2022 & 8.6 & 6.7 & 11.0 & 2027 & 7.0 & 4.8 & 10.2 \\
+    2023 & 8.3 & 6.3 & 10.8 & 2028 & 6.8 & 4.5 & 10.1 \\
+    2024 & 7.9 & 5.9 & 10.7 & 2029 & 6.5 & 4.2 & 10.0 \\
+    2025 & 7.6 & 5.5 & 10.5 & 2030 & 6.2 & 3.9 &  9.9 \\
+    2026 & 7.3 & 5.2 & 10.4 & 2031 & 6.0 & 3.7 &  9.7 \\
+    \bottomrule
+  \end{tabular}
+  \caption{GAM ten-year forecast of mean ACPL in centipawns from 2022 to 2031, with the lower and upper bounds of a 95\% confidence interval reported alongside each fitted value.}
+  \label{tab:forecast}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{fig_fan.pdf}
+    \caption{Forecast fan around the GAM trajectory, with bands at the 50\%, 80\% and 95\% confidence levels.}
+    \label{fig:fan}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \includegraphics[width=\linewidth]{fig_rate.pdf}
+    \caption{Instantaneous rate of improvement, measured as the GAM derivative on the log-ACPL scale. Values near $-0.015$ translate to roughly a 1.5\% annual reduction in mean ACPL.}
+    \label{fig:rate}
+  \end{subfigure}
+  \caption{Forecast fan on the left and the corresponding rate of change on the right, both derived from the same fitted GAM.}
+  \label{fig:forecast-rate}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Q3. Engine Era Effect}
+\label{sec:q3}
+
+Because ACPL was already declining prior to 1996, a descriptive
+post-1996 improvement could reflect either a genuine engine era shift
+or simple continuation of the existing trend. Model~M3 separates these
+explanations through an interaction term, with evidence gathered from
+three sources: a frequentist likelihood ratio test, a battery of
+structural break tests on the annual series, and the Bayesian
+posterior for the Era coefficient under B3.
+
+\subsection{Likelihood ratio test}
+
+The likelihood ratio statistic $\Lambda = -2(\ell_0 - \ell_1)$ is
+$\chi^2_d$ distributed under $H_0$, with $d$ equal to the difference
+in the number of parameters \cite{white_inf_2}. M3
+adds two parameters relative to the linear trend null, so $d = 2$ and
+the critical value at the 5\% level is 5.99. ML-refitted likelihoods
+are $\ell_0 = -1785.0$ and $\ell_1 = -1784.3$, giving $\Lambda = 1.30$
+and $p = 0.52$, so the null is not rejected. Fixed effect estimates
+of M3 appear in Table~\ref{tab:m3coefs}: although the Year slope
+steepens from $-0.070$ per decade before 1996 to $-0.149$ afterwards,
+this change is small relative to within-player variability.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{lrrl}
+    \toprule
+    \textbf{Coefficient} & \textbf{Estimate} & $\exp(\hat\beta)$ & \textbf{Interpretation} \\
+    \midrule
+    Intercept                   & $+2.874$ & 17.7  & Grand mean log-ACPL \\
+    Year$_d$                    & $-0.070$ & 0.932 & $-6.8\%$ per decade (pre-1996) \\
+    Era (Post-Engine)           & $+0.410$ & 1.507 & Level shift (confounded with centring) \\
+    Year$_d \times$ Era         & $-0.079$ & 0.924 & Additional slope change post-1996 \\
+    Colour (White)              & $-0.032$ & 0.968 & White plays 3.2\% better \\
+    \bottomrule
+  \end{tabular}
+  \caption{Fixed-effect estimates for M3 alongside their multiplicative form $\exp(\hat\beta)$. Era is evaluated at the centred Year (around 1953) rather than at 1996, which is why its main effect carries a positive sign even though the net post-1996 effect stays negative.}
+  \label{tab:m3coefs}
+\end{table}
+
+\subsection{Structural break tests}
+
+Applied to the annual series of mean log-ACPL (48 observations
+after aggregation), the structural break tests are summarised in
+Table~\ref{tab:changepoint}. OLS-CUSUM records $S_0 = 0.810$ with
+$p = 0.528$, so parameter stability is not rejected. Andrews supF
+yields $F = 29.19$ with $p = 1.5 \times 10^{-5}$, indicating that a
+break exists somewhere in the series, yet the Bai-Perron BIC
+procedure locates that optimal change at 1927 and 2004 rather than
+at 1996, and a Chow $F$ test fixed at 1996 gives $F = 0.668$ with $p
+= 0.518$, confirming that 1996 is not a preferred break location.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{llrl}
+    \toprule
+    \textbf{Test} & \textbf{Statistic} & \textbf{$p$-value} & \textbf{Conclusion} \\
+    \midrule
+    OLS-CUSUM           & $S_0 = 0.810$ & 0.528 & No parameter instability \\
+    supF (Andrews 1993) & $F = 29.19$   & $1.5 \times 10^{-5}$ & Break(s) elsewhere \\
+    Chow at 1996        & $F = 0.668$   & 0.518 & No break at 1996 \\
+    BIC breakpoints     & ---           & ---   & Optimum: 1927, 2004 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Structural break tests applied to the annual mean of log-ACPL across 48 championship years.}
+  \label{tab:changepoint}
+\end{table}
+
+A sensitivity scan that repeats the Chow test at every candidate year
+from 1990 to 2005 finds no threshold with $p < 0.05$ except 2005 ($p
+= 0.028$), which aligns with the Bai-Perron break at 2004 rather than
+with 1996 (Figure~\ref{fig:threshold}). OLS-CUSUM remains within its
+5\% boundaries across the full series (Figure~\ref{fig:cusum}).
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}{0.48\textwidth}
+    \includegraphics[width=\linewidth]{fig_threshold_sensitivity.pdf}
+    \caption{Chow-test $p$-values across candidate break years from 1990 to 2005, with a horizontal reference at the 5\% threshold.}
+    \label{fig:threshold}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.48\textwidth}
+    \includegraphics[width=\linewidth]{fig_cusum.pdf}
+    \caption{OLS-CUSUM process drawn with its 5\% confidence boundaries, and a vertical marker placed at 1996 for reference.}
+    \label{fig:cusum}
+  \end{subfigure}
+  \caption{Changepoint diagnostics taken together argue against a 1996 structural break, with the sensitivity scan on the left and the OLS-CUSUM trajectory on the right.}
+  \label{fig:changepoint-figs}
+\end{figure}
+
+\subsection{Bayesian posterior for the Era coefficient}
+
+B3 delivers a full posterior for the Era main effect and the Year
+$\times$ Era interaction, with the Era coefficient at posterior mean
+$+0.025$ and 95\% credible interval $[-0.16, +0.21]$. Posterior
+probability of a negative effect is 0.40, so the posterior actually
+leans slightly toward higher post-1996 ACPL, the opposite of an
+engine-improvement signal, although that lean is well within
+sampling noise. Alongside this, the interaction term has posterior
+mean $-0.003$ with credible interval $[-0.01, +0.01]$ and
+probability 0.52 of being negative
+(Figure~\ref{fig:era-bayes}), so the Bayesian evidence corroborates
+the frequentist and changepoint analyses.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.5\linewidth]{fig_bayes_era_posterior.pdf}
+  \caption{Posterior densities for the Era main effect and the Year $\times$ Era interaction under Model B3. Both densities sit largely on top of zero, leaving little room for a sharp post-engine signal.}
+  \label{fig:era-bayes}
+\end{figure}
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Model Diagnostics and Sensitivity}
+\label{sec:diagnostics}
+
+Figures~\ref{fig:diag} and~\ref{fig:dharma} report residual diagnostics for M2c
+together with simulation based uniform residuals from \texttt{DHARMa}.
+The LOWESS overlay of residuals against fitted values is flat, the
+residual QQ plot is approximately linear, temporal structure is
+absent, and the player random effect QQ plot supports the Gaussian
+assumption of \cite{white_hier_mod}. The DHARMa KS test of uniform
+residuals is marginally significant ($p = 0.006$), reflecting the
+mild tail deviation visible in Figure~\ref{fig:diag}, while outlier
+and dispersion tests both pass. Given a sample size of 2{,}064,
+even small departures from the log-normal distributional assumption
+produce significant KS results, and the magnitude of deviation
+appears too small to threaten the validity of fixed-effect inference,
+satisfying the checks recommended by \cite{white_regression}.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.67\textwidth]{fig_diagnostics.pdf}
+  \caption{Four-panel residual diagnostics for Model~M2c, reporting residuals against fitted values, a Normal QQ plot, residuals against time, and the QQ plot of player random effects.}
+  \label{fig:diag}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.7\textwidth]{fig_dharma.pdf}
+  \caption{Simulation-based uniform residuals from \texttt{DHARMa} for Model~M2c, plotted against rank-transformed predictions, with the QQ panel reporting Kolmogorov-Smirnov, dispersion and outlier tests beside it.}
+  \label{fig:dharma}
+\end{figure}
+
+Bayesian convergence for Model B2 is satisfactory. Gelman-Rubin
+$\hat{R}$ ranges over $[0.9999, 1.0019]$, effective sample size
+ratios lie in $[0.23, 0.84]$, and NUTS reports no divergent
+transitions, which satisfies the criteria of \cite{white_mcmc}.
+Posterior predictive checks (not shown) reproduce the observed
+marginal density of $\log \text{ACPL}$.
+
+Three sensitivity checks support the principal conclusions: a
+Chow-test sensitivity scan across 1990 to 2005 yields
+non-significant $p$-values at every candidate year except 2005;
+omitting the top 1\% of ACPL observations (values above 66.6
+centipawns) shifts the fitted GAM by less than one centipawn at
+every year; and doubling the prior scales of all Bayesian models
+changes log-scale posterior means by less than 0.01, corresponding
+on the centipawn scale to under a 1\% change in $\exp(\hat\beta)$.
+
+% ═══════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+
+Player identity contributes a multiplicative factor of $\exp(1.25)
+\approx 3.5$ between the strongest and weakest BLUPs on the
+centipawn scale, although part of that range reflects era rather
+than pure talent, and the temporal smooth captures three phases of
+improvement and predicts 6 centipawns by 2031, while no engine-era
+discontinuity at 1996 is supported by any of the four
+complementary tests. Taken together, the three results suggest
+that championship-level chess has been on a long, smooth
+improvement path in which individual eras and technologies appear
+less consequential than the cumulative effect of accumulated
+opening theory and practice. Two limitations warrant mention: the
+GAM forecast assumes the historical smoothness pattern persists
+without adjustment for any future regime change in
+engine-driven preparation, and the championship corpus
+over-represents elite players who reach a title match, so
+population-level claims about chess as a whole require care.
+
+
+\bibliographystyle{ieeetr}
+\bibliography{sample}
+
+\end{document}

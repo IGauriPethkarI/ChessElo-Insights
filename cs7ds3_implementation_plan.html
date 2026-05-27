@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CS7DS3 Chess Analysis — Implementation Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0e13;
+    --surface: #13161d;
+    --surface2: #1a1e28;
+    --border: #2a2f3d;
+    --text: #e2e4e9;
+    --text-dim: #8b90a0;
+    --accent: #c9a227;
+    --accent2: #e8c547;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --red: #f87171;
+    --orange: #fb923c;
+    --cyan: #22d3ee;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Sans 3', sans-serif;
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 3rem;
+  }
+  .header-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.6rem;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+    line-height: 1.2;
+  }
+  .header .subtitle {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    font-weight: 300;
+  }
+
+  /* PHASE BLOCKS */
+  .phase {
+    margin-bottom: 3rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .phase-header:hover { background: var(--surface2); }
+  .phase-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    padding: 0.3rem 0.65rem;
+    border-radius: 4px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .phase-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.35rem;
+    flex-grow: 1;
+  }
+  .phase-toggle {
+    font-size: 1.2rem;
+    color: var(--text-dim);
+    transition: transform 0.3s;
+  }
+  .phase.open .phase-toggle { transform: rotate(180deg); }
+  .phase-body {
+    display: none;
+    padding: 0 1.5rem 1.5rem;
+  }
+  .phase.open .phase-body { display: block; }
+
+  /* COLOR CODING */
+  .c-gold .phase-num { background: rgba(201,162,39,0.15); color: var(--accent2); }
+  .c-blue .phase-num { background: rgba(96,165,250,0.15); color: var(--blue); }
+  .c-green .phase-num { background: rgba(74,222,128,0.15); color: var(--green); }
+  .c-purple .phase-num { background: rgba(167,139,250,0.15); color: var(--purple); }
+  .c-orange .phase-num { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .c-red .phase-num { background: rgba(248,113,113,0.15); color: var(--red); }
+  .c-cyan .phase-num { background: rgba(34,211,238,0.15); color: var(--cyan); }
+
+  /* STEP */
+  .step {
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface2);
+    border-radius: 8px;
+    border-left: 3px solid var(--border);
+  }
+  .step h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent2);
+    margin-bottom: 0.5rem;
+  }
+  .step p, .step li {
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    line-height: 1.75;
+  }
+  .step ul { padding-left: 1.25rem; }
+  .step li { margin-bottom: 0.35rem; }
+  .step li strong { color: var(--text); font-weight: 600; }
+
+  /* CODE BLOCK */
+  .code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin: 0.75rem 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--cyan);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code .comment { color: var(--text-dim); }
+  .code .fn { color: var(--accent2); }
+  .code .str { color: var(--green); }
+  .code .kw { color: var(--purple); }
+
+  /* CALLOUT */
+  .callout {
+    margin-top: 1rem;
+    padding: 0.85rem 1.15rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+  .callout-tip {
+    background: rgba(74,222,128,0.08);
+    border: 1px solid rgba(74,222,128,0.2);
+    color: var(--green);
+  }
+  .callout-warn {
+    background: rgba(251,146,60,0.08);
+    border: 1px solid rgba(251,146,60,0.2);
+    color: var(--orange);
+  }
+  .callout-mark {
+    background: rgba(201,162,39,0.08);
+    border: 1px solid rgba(201,162,39,0.2);
+    color: var(--accent2);
+  }
+
+  /* TABLE OF CONTENTS */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 3rem;
+  }
+  .toc h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 2rem;
+  }
+  .toc-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    cursor: pointer;
+    padding: 0.3rem 0;
+    transition: color 0.2s;
+  }
+  .toc-item:hover { color: var(--text); }
+  .toc-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* MARKS BREAKDOWN */
+  .marks-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .mark-card {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 1rem;
+    text-align: center;
+  }
+  .mark-card .pct {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: var(--accent2);
+  }
+  .mark-card .label {
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 0.25rem;
+  }
+
+  @media (max-width: 700px) {
+    body { padding: 1rem; }
+    .header h1 { font-size: 1.8rem; }
+    .toc-grid { grid-template-columns: 1fr; }
+    .marks-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">CS7DS3 · Applied Statistical Modelling</div>
+  <h1>Chess World Championship<br>Implementation Plan</h1>
+  <div class="subtitle">A complete roadmap from raw data to finished report — ACPL analysis 1886–2021</div>
+</div>
+
+<!-- MARKING -->
+<div class="marks-grid" style="margin-bottom: 2rem;">
+  <div class="mark-card"><div class="pct">40%</div><div class="label">Methods</div></div>
+  <div class="mark-card"><div class="pct">40%</div><div class="label">Figures</div></div>
+  <div class="mark-card"><div class="pct">20%</div><div class="label">Writing</div></div>
+</div>
+
+<!-- TOC -->
+<div class="toc">
+  <h3>Roadmap</h3>
+  <div class="toc-grid">
+    <div class="toc-item" onclick="openPhase(0)"><div class="toc-dot" style="background:var(--accent2)"></div>Phase 0 — Data Understanding</div>
+    <div class="toc-item" onclick="openPhase(1)"><div class="toc-dot" style="background:var(--blue)"></div>Phase 1 — EDA & Cleaning</div>
+    <div class="toc-item" onclick="openPhase(2)"><div class="toc-dot" style="background:var(--green)"></div>Phase 2 — Player Effects Model</div>
+    <div class="toc-item" onclick="openPhase(3)"><div class="toc-dot" style="background:var(--purple)"></div>Phase 3 — Temporal Trend Model</div>
+    <div class="toc-item" onclick="openPhase(4)"><div class="toc-dot" style="background:var(--orange)"></div>Phase 4 — Chess Engine Effect</div>
+    <div class="toc-item" onclick="openPhase(5)"><div class="toc-dot" style="background:var(--red)"></div>Phase 5 — Model Comparison & Diagnostics</div>
+    <div class="toc-item" onclick="openPhase(6)"><div class="toc-dot" style="background:var(--cyan)"></div>Phase 6 — Report & Figures</div>
+  </div>
+</div>
+
+<!-- ===================== PHASE 0 ===================== -->
+<div class="phase c-gold open" id="phase-0">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 0</span>
+    <span class="phase-title">Data Understanding & Variable Inventory</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>0.1 — Dataset Structure</h4>
+      <p>Your CSV contains <strong>one row per game</strong> in every World Championship match from 1886–2021. Key columns:</p>
+      <ul>
+        <li><strong>Year</strong> — year of the championship match</li>
+        <li><strong>Game.Number</strong> — game index within a given match</li>
+        <li><strong>White.Player / Black.Player</strong> — player names</li>
+        <li><strong>White.ACPL / Black.ACPL</strong> — average centipawn loss (lower = better play)</li>
+        <li><strong>White.Num.Moves / Black.Num.Moves</strong> — number of moves played</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>0.2 — Response Variable Decision</h4>
+      <p>You have three options. Pick one (or argue for a combination):</p>
+      <ul>
+        <li><strong>Option A:</strong> Model White ACPL and Black ACPL separately → doubles your data, lets you check colour effects</li>
+        <li><strong>Option B:</strong> Model <code>(White.ACPL + Black.ACPL) / 2</code> as a per-game combined metric → simplifies analysis</li>
+        <li><strong>Option C (recommended):</strong> Stack White and Black into a <strong>long-format</strong> dataset with a <code>Colour</code> factor. This gives you ~2N observations and lets you test for a White/Black asymmetry while keeping a single model.</li>
+      </ul>
+      <div class="callout callout-tip">
+        <strong>Recommendation:</strong> Go with Option C. It's more elegant, uses all data, and lets you include a fixed or random effect for colour — a nice creative touch the marker will notice.
+      </div>
+    </div>
+
+    <div class="step">
+      <h4>0.3 — Derived Variables to Create</h4>
+      <ul>
+        <li><strong>Era</strong> — factor: <code>pre-engine</code> (Year &lt; 1996) vs <code>post-engine</code> (Year ≥ 1996)</li>
+        <li><strong>YearCentered</strong> — <code>Year − mean(Year)</code> for numerical stability in regression</li>
+        <li><strong>PlayerID</strong> — canonical player identifier (handle name variants)</li>
+        <li><strong>MatchID</strong> — <code>paste(Year, White.Player, Black.Player)</code> for random-effects grouping</li>
+        <li><strong>GameLength</strong> — <code>Num.Moves</code> (potential covariate — longer games might have higher ACPL)</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>0.4 — R Packages to Load</h4>
+      <div class="code"><span class="comment"># Core modelling</span>
+<span class="kw">library</span>(<span class="fn">lme4</span>)       <span class="comment"># mixed-effects models (lmer)</span>
+<span class="kw">library</span>(<span class="fn">brms</span>)       <span class="comment"># Bayesian regression (Stan backend)</span>
+<span class="kw">library</span>(<span class="fn">mgcv</span>)       <span class="comment"># GAMs for nonlinear trends</span>
+<span class="kw">library</span>(<span class="fn">splines</span>)    <span class="comment"># natural splines for lmer</span>
+<span class="kw">library</span>(<span class="fn">loo</span>)        <span class="comment"># model comparison (WAIC, LOO-CV)</span>
+
+<span class="comment"># Data & visualisation</span>
+<span class="kw">library</span>(<span class="fn">tidyverse</span>)
+<span class="kw">library</span>(<span class="fn">ggridges</span>)
+<span class="kw">library</span>(<span class="fn">patchwork</span>)  <span class="comment"># composing multi-panel figures</span>
+<span class="kw">library</span>(<span class="fn">ggrepel</span>)   <span class="comment"># label placement</span>
+
+<span class="comment"># Diagnostics</span>
+<span class="kw">library</span>(<span class="fn">DHARMa</span>)    <span class="comment"># residual diagnostics</span>
+<span class="kw">library</span>(<span class="fn">performance</span>) <span class="comment"># model checks</span></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== PHASE 1 ===================== -->
+<div class="phase c-blue" id="phase-1">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 1</span>
+    <span class="phase-title">Exploratory Data Analysis & Cleaning</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>1.1 — Data Cleaning Checklist</h4>
+      <ul>
+        <li>Check for <strong>missing values</strong>: <code>colSums(is.na(df))</code></li>
+        <li>Standardise player names — some may have inconsistent spelling across decades (e.g., "Steinitz, William" vs "Steinitz, W.")</li>
+        <li>Check for <strong>outlier ACPL values</strong> — games with extremely high ACPL may be short draws or forfeitures</li>
+        <li>Convert to long format if using Option C:
+          <div class="code"><span class="fn">df_long</span> <- df %>%
+  <span class="fn">pivot_longer</span>(
+    cols = <span class="fn">c</span>(White.ACPL, Black.ACPL),
+    names_to = <span class="str">"Colour"</span>,
+    values_to = <span class="str">"ACPL"</span>
+  ) %>%
+  <span class="fn">mutate</span>(
+    Player = <span class="fn">ifelse</span>(Colour == <span class="str">"White.ACPL"</span>, White.Player, Black.Player),
+    Colour = <span class="fn">ifelse</span>(Colour == <span class="str">"White.ACPL"</span>, <span class="str">"White"</span>, <span class="str">"Black"</span>),
+    Era = <span class="fn">ifelse</span>(Year >= 1996, <span class="str">"Post-Engine"</span>, <span class="str">"Pre-Engine"</span>)
+  )</div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>1.2 — Key EDA Figures (draft quality — refine in Phase 6)</h4>
+      <ul>
+        <li><strong>Figure A — Time series scatter:</strong> ACPL vs Year, with a LOESS smoother. This immediately shows the trend. Colour points by Era.</li>
+        <li><strong>Figure B — Player boxplots:</strong> Boxplots of ACPL per player (ordered by median), highlighting top/bottom performers. Use <code>coord_flip()</code> for readability.</li>
+        <li><strong>Figure C — Distribution check:</strong> Histogram + density of ACPL. Overlay a normal density to visually assess the normality assumption. Try <code>log(ACPL)</code> if skewed.</li>
+        <li><strong>Figure D — Ridge plot:</strong> ACPL distributions per decade using <code>ggridges</code> — a beautiful way to show improvement over time.</li>
+        <li><strong>Figure E — Game length vs ACPL:</strong> Scatter plot to check if longer games correlate with ACPL.</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>1.3 — Normality Assessment</h4>
+      <p>The brief says you <em>can</em> assume normality but may want to explore alternatives. Check:</p>
+      <ul>
+        <li>QQ-plot of raw ACPL → likely right-skewed</li>
+        <li>Try <strong>log(ACPL)</strong> — often helps with centipawn data</li>
+        <li>Shapiro-Wilk test (formal, but don't over-rely on it)</li>
+        <li>If log-transform works, mention you use a <strong>log-normal model</strong> — this shows sophistication</li>
+      </ul>
+      <div class="callout callout-warn">
+        <strong>Creativity point:</strong> If you use <code>brms</code>, you can fit a model with a <strong>Gamma or log-normal</strong> likelihood instead of normal — directly handles the positive, right-skewed nature of ACPL. This is a strong differentiator.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== PHASE 2 ===================== -->
+<div class="phase c-green" id="phase-2">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 2</span>
+    <span class="phase-title">Q1 — Player Effects Model (Superior/Inferior Players)</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>2.1 — Modelling Strategy</h4>
+      <p>The question asks: are some players clearly better or worse? This is a classic <strong>random/fixed effects</strong> question.</p>
+      <ul>
+        <li><strong>Approach A — Random intercepts (recommended):</strong> Treat Player as a random effect. Players with few games get shrunk toward the grand mean (partial pooling). This handles the imbalanced data elegantly.</li>
+        <li><strong>Approach B — Fixed effects:</strong> Treat Player as a fixed factor. Only feasible if you subset to players with enough games. Less elegant but more interpretable.</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>2.2 — Model Specification</h4>
+      <div class="code"><span class="comment"># Frequentist mixed model</span>
+m1 <- <span class="fn">lmer</span>(
+  log(ACPL) ~ Colour + (<span class="kw">1</span> | Player) + (<span class="kw">1</span> | Year),
+  data = df_long
+)
+
+<span class="comment"># Bayesian version (preferred for credible intervals)</span>
+m1_bayes <- <span class="fn">brm</span>(
+  log(ACPL) ~ Colour + (<span class="kw">1</span> | Player) + (<span class="kw">1</span> | Year),
+  data = df_long,
+  family = <span class="fn">gaussian</span>(),
+  prior = <span class="fn">c</span>(
+    <span class="fn">prior</span>(<span class="fn">normal</span>(0, 1), class = <span class="str">"Intercept"</span>),
+    <span class="fn">prior</span>(<span class="fn">cauchy</span>(0, 0.5), class = <span class="str">"sd"</span>)
+  ),
+  chains = 4, iter = 4000
+)</div>
+    </div>
+
+    <div class="step">
+      <h4>2.3 — Extracting & Visualising Player Effects</h4>
+      <ul>
+        <li>Extract <strong>BLUPs</strong> (Best Linear Unbiased Predictions) for each player from <code>ranef(m1)</code></li>
+        <li>For Bayesian: extract posterior distributions of player random effects from <code>m1_bayes</code></li>
+        <li><strong>Key figure:</strong> Caterpillar plot — player effects ± 95% CI, sorted by estimate. Players whose intervals don't overlap zero are "clearly" superior/inferior.</li>
+        <li>Highlight notable players: Carlsen, Kasparov, Fischer, Steinitz, etc.</li>
+      </ul>
+      <div class="code"><span class="comment"># Caterpillar plot of player random effects</span>
+<span class="fn">dotplot</span>(<span class="fn">ranef</span>(m1, condVar = TRUE))
+
+<span class="comment"># Or with brms:</span>
+player_fx <- <span class="fn">ranef</span>(m1_bayes)$Player[,, <span class="str">"Intercept"</span>]
+<span class="comment"># plot Estimate with Q2.5 and Q97.5</span></div>
+      <div class="callout callout-tip">
+        <strong>Interpretation:</strong> Because ACPL is a <em>loss</em> metric, a negative random intercept = better player. Make this crystal clear in your report.
+      </div>
+    </div>
+
+    <div class="step">
+      <h4>2.4 — Confounding: Era Adjustment</h4>
+      <p>Players from 1886 will have worse ACPL than modern players regardless of skill. You <strong>must</strong> control for Year when comparing players across eras. The <code>(1 | Year)</code> random effect handles this, but discuss it explicitly.</p>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== PHASE 3 ===================== -->
+<div class="phase c-purple" id="phase-3">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 3</span>
+    <span class="phase-title">Q2 — Temporal Trend & Forecasting</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>3.1 — The Central Question</h4>
+      <p>Is there improvement over time? What functional form does it take? What can we expect in the next 10 years?</p>
+    </div>
+
+    <div class="step">
+      <h4>3.2 — Candidate Trend Models (compare these!)</h4>
+      <ul>
+        <li><strong>Model A — Linear trend:</strong> <code>ACPL ~ Year</code> — simple baseline</li>
+        <li><strong>Model B — Quadratic:</strong> <code>ACPL ~ Year + Year²</code> — allows curvature, improvement slowing down</li>
+        <li><strong>Model C — Natural splines:</strong> <code>ACPL ~ ns(Year, df=4)</code> — flexible, data-driven shape</li>
+        <li><strong>Model D — GAM (recommended):</strong> <code>ACPL ~ s(Year)</code> using <code>mgcv</code> — smooth nonparametric trend with automatic smoothness selection</li>
+        <li><strong>Model E — Piecewise linear:</strong> Changepoint at 1996 — directly tests the engine hypothesis (overlaps with Phase 4)</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>3.3 — Full Hierarchical Model with Trend</h4>
+      <div class="code"><span class="comment"># GAM with random player effects</span>
+m2 <- <span class="fn">gam</span>(
+  log(ACPL) ~ <span class="fn">s</span>(Year, k = 15) + Colour +
+              <span class="fn">s</span>(Player, bs = <span class="str">"re"</span>),
+  data = df_long,
+  method = <span class="str">"REML"</span>
+)
+
+<span class="comment"># OR: lmer with splines</span>
+m2_lmer <- <span class="fn">lmer</span>(
+  log(ACPL) ~ <span class="fn">ns</span>(Year, df = 5) + Colour +
+              (<span class="kw">1</span> | Player),
+  data = df_long
+)
+
+<span class="comment"># Bayesian version with brms</span>
+m2_brms <- <span class="fn">brm</span>(
+  log(ACPL) ~ <span class="fn">s</span>(Year) + Colour + (<span class="kw">1</span> | Player),
+  data = df_long,
+  family = <span class="fn">gaussian</span>()
+)</div>
+    </div>
+
+    <div class="step">
+      <h4>3.4 — Forecasting (Next 10 Years: 2022–2031)</h4>
+      <ul>
+        <li>Create a prediction data frame: <code>new_data <- tibble(Year = 2022:2031, Colour = "White")</code></li>
+        <li>Use <code>predict(m2, newdata, se.fit=TRUE)</code> or posterior predictive draws from <code>brms</code></li>
+        <li>Plot historical data + forecast with <strong>widening confidence/credible intervals</strong></li>
+        <li>Discuss whether extrapolation is appropriate — ACPL has a floor at 0 and improvement likely plateaus</li>
+      </ul>
+      <div class="callout callout-warn">
+        <strong>Important caveat:</strong> Discuss that a linear or polynomial extrapolation would predict negative ACPL eventually — physically impossible. A <strong>logistic/asymptotic curve</strong> or a model with a lower bound is more appropriate. Even mentioning this without implementing it shows good statistical thinking.
+      </div>
+    </div>
+
+    <div class="step">
+      <h4>3.5 — Key Figure: The Central Figure</h4>
+      <p>This is likely your <strong>main figure</strong> for the report. Design it carefully:</p>
+      <ul>
+        <li>X-axis: Year (1886–2031), Y-axis: ACPL</li>
+        <li>Raw data points (semi-transparent, coloured by era)</li>
+        <li>Fitted smooth trend line with 95% CI band</li>
+        <li>Vertical dashed line at 1996 (Deep Blue)</li>
+        <li>Shaded forecast region 2022–2031</li>
+        <li>Annotate key players or matches</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== PHASE 4 ===================== -->
+<div class="phase c-orange" id="phase-4">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 4</span>
+    <span class="phase-title">Q3 — Chess Engine Effect (Post-1996)</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>4.1 — Modelling the Structural Break</h4>
+      <p>The brief explicitly asks about 1996 as a threshold. Three approaches:</p>
+      <ul>
+        <li><strong>Approach A — Indicator variable:</strong> Add <code>Era</code> (pre/post 1996) as a fixed effect. Tests whether the mean ACPL shifted.</li>
+        <li><strong>Approach B — Interaction:</strong> <code>Year × Era</code> interaction — tests whether the <em>rate</em> of improvement changed after 1996.</li>
+        <li><strong>Approach C — Piecewise regression:</strong> Fit separate slopes pre/post 1996. Most flexible.</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>4.2 — Full Model Specification</h4>
+      <div class="code"><span class="comment"># Model with era effect + interaction</span>
+m3 <- <span class="fn">lmer</span>(
+  log(ACPL) ~ Year_c * Era + Colour +
+              (<span class="kw">1</span> | Player),
+  data = df_long
+)
+
+<span class="comment"># Test: is the interaction significant?</span>
+<span class="fn">anova</span>(m3)
+<span class="fn">summary</span>(m3)
+
+<span class="comment"># Compare with model WITHOUT Era</span>
+m3_null <- <span class="fn">lmer</span>(
+  log(ACPL) ~ Year_c + Colour + (<span class="kw">1</span> | Player),
+  data = df_long
+)
+<span class="fn">anova</span>(m3_null, m3)  <span class="comment"># likelihood ratio test</span></div>
+    </div>
+
+    <div class="step">
+      <h4>4.3 — Interpretation Framework</h4>
+      <ul>
+        <li>If <strong>Era main effect</strong> is significant → mean level of play improved post-1996</li>
+        <li>If <strong>Year × Era interaction</strong> is significant → the rate of improvement accelerated (or decelerated) post-engines</li>
+        <li>Quantify effect size: "Post-engine play is on average X centipawns better, after controlling for the overall trend"</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>4.4 — Alternative: Changepoint Detection</h4>
+      <p>For extra creativity, use a changepoint model to let the data <em>find</em> the break rather than imposing 1996:</p>
+      <div class="code"><span class="kw">library</span>(<span class="fn">mcp</span>)  <span class="comment"># multiple changepoints</span>
+model_cp <- <span class="fn">list</span>(
+  ACPL ~ <span class="kw">1</span> + Year,     <span class="comment"># segment 1: linear</span>
+  ~ <span class="kw">0</span> + Year            <span class="comment"># segment 2: different slope</span>
+)
+fit_cp <- <span class="fn">mcp</span>(model_cp, data = df_summary)</div>
+      <div class="callout callout-mark">
+        <strong>Marks multiplier:</strong> If the data-driven changepoint lands near 1996, it strongly supports the hypothesis — and it shows statistical creativity beyond just using a dummy variable.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== PHASE 5 ===================== -->
+<div class="phase c-red" id="phase-5">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 5</span>
+    <span class="phase-title">Model Comparison & Diagnostics</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>5.1 — Model Comparison Table</h4>
+      <p>Build a comparison table across all fitted models. Include:</p>
+      <ul>
+        <li><strong>AIC / BIC</strong> — for lmer models</li>
+        <li><strong>WAIC / LOO-IC</strong> — for brms models (use <code>loo()</code> and <code>waic()</code>)</li>
+        <li><strong>Marginal R² / Conditional R²</strong> — from <code>performance::r2()</code>. Marginal = fixed effects only; Conditional = fixed + random</li>
+        <li><strong>Likelihood ratio tests</strong> — nested model comparisons</li>
+      </ul>
+      <div class="code"><span class="comment"># Quick comparison</span>
+<span class="fn">compare_performance</span>(m1, m2_lmer, m3, rank = TRUE)</div>
+    </div>
+
+    <div class="step">
+      <h4>5.2 — Residual Diagnostics</h4>
+      <ul>
+        <li><strong>DHARMa</strong>: <code>simulateResiduals(m3) %>% plot()</code> — QQ-plot, residual vs fitted, dispersion test</li>
+        <li><strong>Residuals vs Year</strong> — check for remaining temporal pattern</li>
+        <li><strong>Residuals vs Player</strong> — check for heteroscedasticity across players</li>
+        <li><strong>Random effects normality</strong> — QQ-plot of player random intercepts</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>5.3 — Sensitivity Checks</h4>
+      <ul>
+        <li>Re-run the best model on <strong>untransformed ACPL</strong> — do conclusions change?</li>
+        <li>Try a <strong>Gamma family</strong> in brms — compare via WAIC</li>
+        <li>Exclude outlier games (e.g., ACPL &gt; 200) — are results robust?</li>
+        <li>Vary the engine threshold (1995, 1997, 2000) — does the effect persist?</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>5.4 — Posterior Predictive Checks (Bayesian)</h4>
+      <div class="code"><span class="comment"># Does the model reproduce the data distribution?</span>
+<span class="fn">pp_check</span>(m2_brms, ndraws = 100)
+<span class="fn">pp_check</span>(m2_brms, type = <span class="str">"stat"</span>, stat = <span class="str">"mean"</span>)
+<span class="fn">pp_check</span>(m2_brms, type = <span class="str">"stat"</span>, stat = <span class="str">"sd"</span>)</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== PHASE 6 ===================== -->
+<div class="phase c-cyan" id="phase-6">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">PHASE 6</span>
+    <span class="phase-title">Report Structure & Production Figures</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+
+    <div class="step">
+      <h4>6.1 — Recommended 8-Page Structure</h4>
+      <ul>
+        <li><strong>Page 1 — Objective Statement</strong> (0.5 page): 3–4 sentences summarising your key findings. Bold and clear. e.g., "We find strong evidence of improving play over 135 years, with [X] centipawn improvement per decade..."</li>
+        <li><strong>Page 1–2 — Central Figure</strong> (1 page): Your showpiece — the temporal trend plot with forecast, engine threshold, and annotated players. This is 40% of your marks.</li>
+        <li><strong>Pages 2–4 — Methodology</strong> (2–3 pages): Data description, transformation, model specifications. Explain why you chose your approach. Equation notation for at least the main model.</li>
+        <li><strong>Pages 4–6 — Results</strong> (2–3 pages):
+          <ul>
+            <li>Player effects (caterpillar plot, top/bottom 5 table)</li>
+            <li>Temporal trend (smooth fit, yearly predictions)</li>
+            <li>Engine effect (coefficient estimates, LRT results)</li>
+            <li>Forecast plot</li>
+          </ul>
+        </li>
+        <li><strong>Pages 6–7 — Diagnostics</strong> (1 page): Model comparison table, residual plots, sensitivity</li>
+        <li><strong>Page 8 — Discussion</strong> (1 page): Limitations (normality assumption, engine threshold choice, confounders), alternative models attempted, brief conclusion</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>6.2 — Figure Design Principles (40% of marks!)</h4>
+      <ul>
+        <li>Use a <strong>consistent colour palette</strong> across all figures (e.g., viridis, or a custom gold/blue scheme)</li>
+        <li><strong>Minimal chartjunk</strong> — remove gridlines, use <code>theme_minimal()</code> as a base</li>
+        <li>All axes labelled clearly with <strong>units</strong></li>
+        <li>Use <strong>annotations</strong> directly on the plot (not just legends)</li>
+        <li><strong>Multi-panel figures</strong> with <code>patchwork</code> for related plots</li>
+        <li>Export at high resolution: <code>ggsave("fig.pdf", width=10, height=6, dpi=300)</code></li>
+      </ul>
+      <div class="callout callout-tip">
+        <strong>Pro tip:</strong> Define a custom ggplot theme once and reuse it everywhere:
+      </div>
+      <div class="code">theme_chess <- <span class="fn">theme_minimal</span>(base_size = 12) +
+  <span class="fn">theme</span>(
+    text = <span class="fn">element_text</span>(family = <span class="str">"serif"</span>),
+    plot.title = <span class="fn">element_text</span>(face = <span class="str">"bold"</span>, size = 14),
+    panel.grid.minor = <span class="fn">element_blank</span>(),
+    legend.position = <span class="str">"bottom"</span>
+  )</div>
+    </div>
+
+    <div class="step">
+      <h4>6.3 — Production Figure Checklist</h4>
+      <ul>
+        <li>☐ <strong>Central figure:</strong> Temporal trend + forecast + engine line + player annotations</li>
+        <li>☐ <strong>Player caterpillar plot:</strong> Random effects ± CI, sorted, labelled</li>
+        <li>☐ <strong>Ridge / violin plot:</strong> ACPL distribution by decade or era</li>
+        <li>☐ <strong>Model diagnostics panel:</strong> QQ-plot, residuals vs fitted, pp_check</li>
+        <li>☐ <strong>Comparison table:</strong> AIC/BIC/WAIC for all models</li>
+        <li>☐ <strong>Forecast plot:</strong> Trend extrapolation with widening uncertainty</li>
+      </ul>
+    </div>
+
+    <div class="step">
+      <h4>6.4 — Mathematical Notation for Report</h4>
+      <p>Include at least one formal model specification. Example for the full model:</p>
+      <div class="code" style="color: var(--text); font-size: 0.85rem;">
+log(ACPL_ij) = β₀ + f(Year_j) + β₁·Colour_ij + β₂·Era_j + β₃·Year_j×Era_j + α_i + ε_ij
+
+where:
+  α_i ~ N(0, σ²_player)     player random intercept
+  ε_ij ~ N(0, σ²)           residual error
+  f(·) is a smooth function  (GAM) or natural spline</div>
+    </div>
+
+    <div class="step">
+      <h4>6.5 — Workflow Summary for Methods Section</h4>
+      <p>State clearly in the report:</p>
+      <ul>
+        <li>"All analyses were conducted in <strong>R 4.x</strong>"</li>
+        <li>"Mixed-effects models were fitted using <strong>lme4</strong> (frequentist) and <strong>brms</strong> (Bayesian, 4 chains, 4000 iterations)"</li>
+        <li>"Smooth temporal trends were estimated using <strong>mgcv::gam</strong> with REML"</li>
+        <li>"Model comparison used AIC, BIC, and LOO-CV (via the <strong>loo</strong> package)"</li>
+        <li>"Figures were produced with <strong>ggplot2</strong>, <strong>patchwork</strong>, and <strong>ggridges</strong>"</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===================== TIMELINE ===================== -->
+<div class="phase c-gold" id="phase-7">
+  <div class="phase-header" onclick="toggle(this)">
+    <span class="phase-num">TIMELINE</span>
+    <span class="phase-title">Suggested Work Schedule (5 weeks to May 4th)</span>
+    <span class="phase-toggle">▼</span>
+  </div>
+  <div class="phase-body">
+    <div class="step">
+      <h4>Week 1 (Mar 26 – Apr 1)</h4>
+      <ul>
+        <li>Phase 0 + Phase 1: Load data, clean, pivot to long format, full EDA</li>
+        <li>Produce all draft EDA figures</li>
+        <li>Decide on response variable (raw vs log ACPL) and data format</li>
+      </ul>
+    </div>
+    <div class="step">
+      <h4>Week 2 (Apr 2 – 8)</h4>
+      <ul>
+        <li>Phase 2: Fit player random effects models, extract BLUPs, caterpillar plot</li>
+        <li>Phase 3: Fit all candidate temporal trend models (linear, quadratic, spline, GAM)</li>
+      </ul>
+    </div>
+    <div class="step">
+      <h4>Week 3 (Apr 9 – 15)</h4>
+      <ul>
+        <li>Phase 4: Engine effect analysis — Era variable, interaction, changepoint</li>
+        <li>Phase 5: Model comparison table, diagnostics for all models</li>
+        <li>Forecasting: Generate predictions for 2022–2031</li>
+      </ul>
+    </div>
+    <div class="step">
+      <h4>Week 4 (Apr 16 – 22)</h4>
+      <ul>
+        <li>Phase 6: Write report draft — methodology, results, discussion</li>
+        <li>Produce all production-quality figures</li>
+        <li>Build central figure</li>
+      </ul>
+    </div>
+    <div class="step">
+      <h4>Week 5 (Apr 23 – May 3)</h4>
+      <ul>
+        <li>Revise, proof-read, tighten writing to 8-page limit</li>
+        <li>Polish all figures — consistent themes, annotations, labels</li>
+        <li>Final submission by <strong>12 p.m. Monday 4th May</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggle(header) {
+  header.parentElement.classList.toggle('open');
+}
+function openPhase(i) {
+  const el = document.getElementById('phase-' + i);
+  if (el) {
+    el.classList.add('open');
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+// Open all by default on load for full view
+// (Phase 0 is already open via class)
+</script>
+
+</body>
+</html>
